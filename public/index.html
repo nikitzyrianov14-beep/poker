@@ -195,10 +195,6 @@ body.deck-four .suit-d { color: #2563eb !important; } body.deck-four .suit-c { c
     </div>
     <button class="act-btn btn-show" id="showBtn" style="display:none;" onclick="socket.emit('showCards')">SHOW CARDS [S]</button>
   </div>
-  <div class="preact-row" id="preActRow" style="display:none;">
-    <label class="preact-lbl"><input type="checkbox" id="preCheckFold" onchange="if(this.checked) document.getElementById('preCallAny').checked=false;"> Check / Fold</label>
-    <label class="preact-lbl"><input type="checkbox" id="preCallAny" onchange="if(this.checked) document.getElementById('preCheckFold').checked=false;"> Call Any</label>
-  </div>
   <div class="raise-panel" id="raisePanel" style="display:none;">
     <div class="preset-row" id="presetBtnsRow">
       <button class="preset-btn" onclick="applyPreset(0)">1/3</button>
@@ -487,8 +483,6 @@ function act(type) {
 
 socket.on('yourCards', function(cards) {
   myCards = cards;
-  document.getElementById('preCheckFold').checked = false;
-  document.getElementById('preCallAny').checked = false;
 });
 socket.on('yourCombo', function(data) {
   var pill = document.getElementById('myComboPill');
@@ -570,21 +564,6 @@ socket.on('gameState', function(state) {
     }
     var toCall = Number((state.currentBet - me.bet).toFixed(2));
     document.getElementById('callBtn').innerText = toCall > 0 ? 'CALL $' + toCall.toFixed(2) + ' [C]' : 'CHECK [C]';
-
-       if (isMyTurn) {
-      var cbCF = document.getElementById('preCheckFold');
-      var cbCA = document.getElementById('preCallAny');
-      if (cbCF && cbCF.checked) {
-        cbCF.checked = false;
-        isMyTurn = false;
-        socket.emit('action', { type: toCall > 0 ? 'fold' : 'call', amount: 0 });
-      } else if (cbCA && cbCA.checked) {
-        cbCA.checked = false;
-        isMyTurn = false;
-        socket.emit('action', { type: 'call', amount: 0 });
-      }
-    }
-
   }
   var sorted = state.players.slice().sort(function(a, b) { return (b.chips - b.buyIn) - (a.chips - a.buyIn); });
   document.getElementById('lbBody').innerHTML = sorted.map(function(p, idx) {
