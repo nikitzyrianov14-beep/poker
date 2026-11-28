@@ -571,17 +571,20 @@ socket.on('gameState', function(state) {
     var toCall = Number((state.currentBet - me.bet).toFixed(2));
     document.getElementById('callBtn').innerText = toCall > 0 ? 'CALL $' + toCall.toFixed(2) + ' [C]' : 'CHECK [C]';
 
-    if (isMyTurn) {
+       if (isMyTurn) {
       var cbCF = document.getElementById('preCheckFold');
       var cbCA = document.getElementById('preCallAny');
-      if (cbCF.checked) {
+      if (cbCF && cbCF.checked) {
         cbCF.checked = false;
-        setTimeout(function() { act(toCall > 0 ? 'fold' : 'call'); }, 250);
-      } else if (cbCA.checked) {
+        isMyTurn = false;
+        socket.emit('action', { type: toCall > 0 ? 'fold' : 'call', amount: 0 });
+      } else if (cbCA && cbCA.checked) {
         cbCA.checked = false;
-        setTimeout(function() { act('call'); }, 250);
+        isMyTurn = false;
+        socket.emit('action', { type: 'call', amount: 0 });
       }
     }
+
   }
   var sorted = state.players.slice().sort(function(a, b) { return (b.chips - b.buyIn) - (a.chips - a.buyIn); });
   document.getElementById('lbBody').innerHTML = sorted.map(function(p, idx) {
