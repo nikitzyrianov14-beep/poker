@@ -82,7 +82,7 @@ body.deck-four .suit-d { color: #2563eb !important; } body.deck-four .suit-c { c
 .p-bet { font-size: 11px; color: #fbbf24; }
 .dealer-chip { position: absolute; top: -10px; right: -10px; background: #fff; color: #000; font-weight: 900; font-size: 12px; width: 22px; height: 22px; line-height: 22px; border-radius: 50%; border: 2px solid #000; z-index: 3; text-align: center; }
 .mini-cards { display: flex; justify-content: center; gap: 5px; margin-bottom: 5px; }
-.action-bar { position: fixed; bottom: 14px; right: 20px; display: flex; flex-direction: column; gap: 8px; background: rgba(25,25,25,0.95); padding: 12px 16px; border-radius: 8px; border: 1px solid #444; z-index: 20; min-width: 375px; }
+.action-bar { position: fixed; bottom: 14px; right: 20px; display: flex; flex-direction: column; gap: 8px; background: rgba(25,25,25,0.95); padding: 12px 16px; border-radius: 8px; border: 1px solid #444; z-index: 20; min-width: 410px; }
 .action-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .combo-pill { color: #facc15; font-size: 13px; font-weight: 700; }
 .win-badge { background: #14532d; color: #4ade80; border: 1px solid #22c55e; padding: 2px 7px; border-radius: 4px; font-size: 12px; margin-left: 6px; }
@@ -91,7 +91,7 @@ body.deck-four .suit-d { color: #2563eb !important; } body.deck-four .suit-c { c
 .btn-fold { background: #dc2626; color: #fff; } .btn-show { background: #3b82f6; color: #fff; }
 .raise-panel { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #3a3735; padding-top: 8px; }
 .preset-row { display: flex; align-items: center; gap: 6px; }
-.preset-btn { background: #3a3735; color: #e5e5e5; border: 1px solid #555; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer; flex: 1; }
+.preset-btn { background: #3a3735; color: #e5e5e5; border: 1px solid #555; padding: 5px 10px; border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer; flex: 1; }
 .preset-btn:hover { background: #524e4b; color: #facc15; }
 .raise-inp { width: 85px; padding: 5px 8px; border-radius: 4px; border: 1px solid #666; background: #18181b; color: #facc15; font-weight: 800; text-align: right; font-size: 13px; }
 .bet-slider { width: 100%; accent-color: #eab308; cursor: pointer; height: 6px; }
@@ -128,7 +128,7 @@ body.deck-four .suit-d { color: #2563eb !important; } body.deck-four .suit-c { c
 </head>
 <body>
 <div class="topbar">
-  <div><div class="brand">LIPOKER</div><div class="blinds">Blinds: $1.25 / $2.50 | Keys: [C] Check/Call, [F] Fold, [S] Show Cards</div></div>
+  <div><div class="brand">LIPOKER</div><div class="blinds">Blinds: $1.25 / $2.50 | Keys: [C] Call, [R] Raise, [F] Fold, [S] Show</div></div>
   <div>
     <button class="top-btn" id="muteBtn" onclick="toggleMute()">SOUND: ON</button>
     <input type="range" id="volSlider" min="0" max="1" step="0.05" value="0.45" style="width:70px; vertical-align:middle; accent-color:#eab308; cursor:pointer;" title="Volume">
@@ -169,19 +169,24 @@ body.deck-four .suit-d { color: #2563eb !important; } body.deck-four .suit-c { c
     <span class="combo-pill" id="myComboPill"></span>
     <div id="turnBtns" style="display:none; gap:6px;">
       <button class="act-btn btn-call" id="callBtn" onclick="act('call')">CHECK [C]</button>
-      <button class="act-btn btn-raise" onclick="act('raise')">RAISE</button>
-      <button class="act-btn btn-fold" onclick="act('fold')">FOLD [F]</button>
+      <button class="act-btn btn-raise" id="raiseBtn" onclick="act('raise')">RAISE [R]</button>
+      <button class="act-btn btn-fold" id="foldBtn" onclick="act('fold')">FOLD [F]</button>
     </div>
     <button class="act-btn btn-show" id="showBtn" style="display:none;" onclick="socket.emit('showCards')">SHOW CARDS [S]</button>
   </div>
   <div class="raise-panel" id="raisePanel" style="display:none;">
-    <div class="preset-row">
-      <button class="preset-btn" onclick="setPotFraction(0.25)">1/4</button>
-      <button class="preset-btn" onclick="setPotFraction(0.5)">1/2</button>
+    <div class="preset-row" id="presetBtnsRow">
+      <button class="preset-btn" onclick="applyPreset(0)">1/3</button>
+      <button class="preset-btn" onclick="applyPreset(1)">1/2</button>
+      <button class="preset-btn" onclick="applyPreset(2)">POT</button>
       <button class="preset-btn" onclick="setAllIn()">ALL-IN</button>
-      <input type="number" class="raise-inp" id="raiseAmt" value="2.50" step="0.5" min="2.5" oninput="syncSliderFromInput()">
     </div>
-    <input type="range" class="bet-slider" id="raiseSlider" min="2.5" max="100" step="0.5" value="2.5" oninput="syncInputFromSlider()">
+    <div style="display:flex; align-items:center; gap:6px; margin-top:2px;">
+      <button class="preset-btn" style="flex:0 0 32px;" onclick="stepRaise(-2.5)">-</button>
+      <input type="range" class="bet-slider" id="raiseSlider" min="5" max="100" step="0.5" value="5" oninput="syncInputFromSlider()">
+      <button class="preset-btn" style="flex:0 0 32px;" onclick="stepRaise(2.5)">+</button>
+      <input type="number" class="raise-inp" id="raiseAmt" value="5.00" step="0.5" min="5" oninput="syncSliderFromInput()">
+    </div>
   </div>
 </div>
 
@@ -252,6 +257,7 @@ var socket = io();
 var suitIcons = { h: '&hearts;', d: '&diams;', c: '&clubs;', s: '&spades;' };
 var selectedSeat = 0, myCards = [], myStack = 0, currentPot = 0, isMyTurn = false, canShowCards = false, activeDrawer = null;
 var turnDeadline = 0, turnDuration = 30000, lastTickSec = -1;
+var minRaiseTo = 5.00, maxRaiseTo = 100.00, lastCurrentBet = 0, currentStage = 'WAITING';
 
 function makeSvgAva(bg, txt) {
   return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://w3.org" width="80" height="80"><rect width="80" height="80" fill="' + bg + '"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="bold" font-size="34">' + txt + '</text></svg>');
@@ -262,7 +268,6 @@ var presetAvas = [
 ];
 var chosenAvatar = presetAvas.at(0);
 
-
 function renderAvaGrids() {
   var html = presetAvas.map(function(src, idx) {
     return '<img src="' + src + '" class="ava-opt' + (chosenAvatar === src ? ' selected' : '') + '" onclick="pickPresetAva(' + idx + ')">';
@@ -272,10 +277,10 @@ function renderAvaGrids() {
 }
 renderAvaGrids();
 
-function pickPresetAva(idx) { chosenAvatar = presetAvas[idx]; renderAvaGrids(); }
+function pickPresetAva(idx) { chosenAvatar = presetAvas.at(idx); renderAvaGrids(); }
 
 function handleAvaUpload(e, isLive) {
-    var file = e.target.files[0];
+  var file = e.target.files.at(0);
   if (!file) return;
   var reader = new FileReader();
   reader.onload = function(ev) {
@@ -323,7 +328,6 @@ function playPokerSound(type) {
   if (vol <= 0) return;
   var file = soundFiles[type];
   if (!file) return;
-
   var audio = new Audio(encodeURI(file));
   audio.volume = type === 'allin' ? Math.min(1, vol * 1.3) : vol;
   audio.play().catch(function() {
@@ -393,16 +397,40 @@ function sendChat() {
   var inp = document.getElementById('chatInp');
   if (inp.value.trim()) { socket.emit('chatMsg', inp.value); inp.value = ''; }
 }
-function setPotFraction(frac) {
-  var val = Math.max(2.50, Math.min(myStack, Number((currentPot * frac).toFixed(2))));
-  document.getElementById('raiseAmt').value = val.toFixed(2); document.getElementById('raiseSlider').value = val;
+
+function updateRaiseBtnText() {
+  var val = Number(document.getElementById('raiseAmt').value) || minRaiseTo;
+  var btn = document.getElementById('raiseBtn');
+  if (!btn) return;
+  if (val >= maxRaiseTo - 0.01) btn.innerText = 'ALL-IN $' + maxRaiseTo.toFixed(2) + ' [R]';
+  else btn.innerText = 'RAISE TO $' + val.toFixed(2) + ' [R]';
 }
-function setAllIn() {
-  var val = Math.max(2.50, myStack);
-  document.getElementById('raiseAmt').value = val.toFixed(2); document.getElementById('raiseSlider').value = val;
+function setRaiseTo(val) {
+  var clamped = Math.max(minRaiseTo, Math.min(maxRaiseTo, Number(val.toFixed(2))));
+  document.getElementById('raiseAmt').value = clamped.toFixed(2);
+  document.getElementById('raiseSlider').value = clamped;
+  updateRaiseBtnText();
 }
-function syncInputFromSlider() { document.getElementById('raiseAmt').value = Number(document.getElementById('raiseSlider').value).toFixed(2); }
-function syncSliderFromInput() { document.getElementById('raiseSlider').value = Math.min(myStack, Math.max(2.50, Number(document.getElementById('raiseAmt').value) || 2.50)); }
+function applyPreset(idx) {
+  if (currentStage === 'PREFLOP' && lastCurrentBet <= 2.50) {
+    var mults = [6.25, 7.50, 10.00];
+    setRaiseTo(mults.at(idx));
+  } else {
+    var fracs = [0.33, 0.50, 1.00];
+    setRaiseTo(minRaiseTo + currentPot * fracs.at(idx));
+  }
+}
+function setAllIn() { setRaiseTo(maxRaiseTo); }
+function stepRaise(delta) { setRaiseTo((Number(document.getElementById('raiseAmt').value) || minRaiseTo) + delta); }
+function syncInputFromSlider() {
+  document.getElementById('raiseAmt').value = Number(document.getElementById('raiseSlider').value).toFixed(2);
+  updateRaiseBtnText();
+}
+function syncSliderFromInput() {
+  var val = Number(document.getElementById('raiseAmt').value) || minRaiseTo;
+  document.getElementById('raiseSlider').value = Math.min(maxRaiseTo, Math.max(minRaiseTo, val));
+  updateRaiseBtnText();
+}
 
 document.addEventListener('keydown', function(e) {
   if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
@@ -411,6 +439,7 @@ document.addEventListener('keydown', function(e) {
   if (!isMyTurn) return;
   if (k === 'c' || k === 'с') act('call');
   else if (k === 'f' || k === 'а') act('fold');
+  else if (k === 'r' || k === 'к') act('raise');
 });
 
 setInterval(function() {
@@ -418,10 +447,7 @@ setInterval(function() {
   if (!activeWrap || !turnDeadline) return;
   var rem = Math.max(0, turnDeadline - Date.now());
   var sec = Math.ceil(rem / 1000);
-  if (isMyTurn && sec <= 5 && sec > 0 && sec !== lastTickSec) {
-    lastTickSec = sec;
-    playPokerSound('tick');
-  }
+  if (isMyTurn && sec <= 5 && sec > 0 && sec !== lastTickSec) { lastTickSec = sec; playPokerSound('tick'); }
   var pct = Math.min(100, (rem / turnDuration) * 100);
   var col = pct > 50 ? '#4ade80' : (pct > 25 ? '#facc15' : '#ef4444');
   activeWrap.style.background = 'conic-gradient(' + col + ' ' + ((pct / 100) * 360) + 'deg, #3a3735 0deg)';
@@ -432,7 +458,11 @@ function renderCard(c, mini) {
   var cls = (mini ? 'mini-card ' : 'card ') + col + ' suit-' + suit;
   return '<div class="' + cls + '"><div class="card-corner"><span class="card-val">' + val + '</span><span class="card-suit-sm">' + suitIcons[suit] + '</span></div><div class="card-center">' + suitIcons[suit] + '</div></div>';
 }
-function act(type) { socket.emit('action', { type: type, amount: document.getElementById('raiseAmt').value }); }
+function act(type) {
+  var totalTo = Number(document.getElementById('raiseAmt').value) || minRaiseTo;
+  var raiseBy = Math.max(2.50, Number((totalTo - lastCurrentBet).toFixed(2)));
+  socket.emit('action', { type: type, amount: raiseBy });
+}
 
 socket.on('yourCards', function(cards) { myCards = cards; });
 socket.on('yourCombo', function(data) {
@@ -469,7 +499,7 @@ socket.on('gameState', function(state) {
       else if (p.revealedCards && p.revealedCards.length === 2) cardsHtml = '<div class="mini-cards">' + p.revealedCards.map(function(c) { return renderCard(c, true); }).join('') + '</div>';
       else if (state.stage !== 'WAITING' && !p.folded) cardsHtml = '<div class="mini-cards"><div class="card-back"></div><div class="card-back"></div></div>';
       var wrapId = p.isTurn ? ' id="activeTimerWrap"' : '';
-            var avaSrc = p.avatar || presetAvas.at(0);
+      var avaSrc = p.avatar || presetAvas.at(0);
       var avaClick = isMe ? ' onclick="openModal(\'avaModal\')"' : '';
       var infoClick = isMe ? ' onclick="openStackModal()"' : '';
       el.innerHTML = cardsHtml + '<div' + wrapId + ' class="plate-wrap' + (p.isTurn ? ' turn' : '') + '"><div class="player-plate' + (p.folded ? ' folded' : '') + '">' + (p.isDealer ? '<div class="dealer-chip">D</div>' : '') + '<img class="p-ava' + (isMe ? ' my-ava' : '') + '" src="' + avaSrc + '"' + avaClick + '><div class="p-info"' + infoClick + '><div class="p-name">' + p.name + '</div><div class="p-stack">$' + p.chips.toFixed(2) + '</div>' + (p.bet > 0 ? '<div class="p-bet">Bet: $' + p.bet.toFixed(2) + '</div>' : '') + '</div></div></div>';
@@ -477,13 +507,28 @@ socket.on('gameState', function(state) {
   }
   document.getElementById('actionBar').style.display = me ? 'flex' : 'none';
   document.getElementById('turnBtns').style.display = isMyTurn ? 'flex' : 'none';
-  document.getElementById('raisePanel').style.display = isMyTurn ? 'flex' : 'none';
+  document.getElementById('raisePanel').style.display = (isMyTurn && maxRaiseTo > state.currentBet) ? 'flex' : 'none';
+  document.getElementById('raiseBtn').style.display = (isMyTurn && maxRaiseTo > state.currentBet) ? 'inline-block' : 'none';
   document.getElementById('showBtn').style.display = canShowCards ? 'inline-block' : 'none';
   document.getElementById('startBtn').style.display = (state.stage === 'WAITING' && state.players.length >= 2) ? 'inline-block' : 'none';
   if (me) {
+    currentStage = state.stage;
+    lastCurrentBet = state.currentBet;
+    maxRaiseTo = Number((me.chips + me.bet).toFixed(2));
+    minRaiseTo = Math.min(maxRaiseTo, Number((state.currentBet + 2.50).toFixed(2)));
     var slider = document.getElementById('raiseSlider');
-    slider.max = Math.max(2.50, myStack);
-    if (Number(slider.value) > myStack) { slider.value = slider.max; syncInputFromSlider(); }
+    slider.min = minRaiseTo;
+    slider.max = maxRaiseTo;
+    var curVal = Number(document.getElementById('raiseAmt').value);
+    if (curVal < minRaiseTo || curVal > maxRaiseTo) setRaiseTo(minRaiseTo);
+    else updateRaiseBtnText();
+
+    var pBtns = document.getElementById('presetBtnsRow').querySelectorAll('button');
+    if (state.stage === 'PREFLOP' && state.currentBet <= 2.50) {
+      pBtns.at(0).innerText = '2.5x'; pBtns.at(1).innerText = '3x'; pBtns.at(2).innerText = '4x';
+    } else {
+      pBtns.at(0).innerText = '1/3'; pBtns.at(1).innerText = '1/2'; pBtns.at(2).innerText = 'POT';
+    }
     var toCall = Number((state.currentBet - me.bet).toFixed(2));
     document.getElementById('callBtn').innerText = toCall > 0 ? 'CALL $' + toCall.toFixed(2) + ' [C]' : 'CHECK [C]';
   }
