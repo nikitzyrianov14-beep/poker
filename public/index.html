@@ -260,7 +260,8 @@ var presetAvas = [
   makeSvgAva('#dc2626', 'A'), makeSvgAva('#2563eb', 'K'), makeSvgAva('#16a34a', 'Q'),
   makeSvgAva('#9333ea', 'J'), makeSvgAva('#d97706', '77'), makeSvgAva('#0d9488', 'VIP')
 ];
-var chosenAvatar = presetAvas;
+var chosenAvatar = presetAvas.at(0);
+
 
 function renderAvaGrids() {
   var html = presetAvas.map(function(src, idx) {
@@ -274,7 +275,7 @@ renderAvaGrids();
 function pickPresetAva(idx) { chosenAvatar = presetAvas[idx]; renderAvaGrids(); }
 
 function handleAvaUpload(e, isLive) {
-  var file = e.target.files;
+    var file = e.target.files[0];
   if (!file) return;
   var reader = new FileReader();
   reader.onload = function(ev) {
@@ -343,7 +344,7 @@ var rankingsData = [
   ['9. One Pair', ['6s','6d'], 3], ['10. High Card', ['As'], 4]
 ];
 document.getElementById('hrContainer').innerHTML = rankingsData.map(function(item) {
-  var title = item, cards = item, empties = item;
+  var title = item.at(0), cards = item.at(1), empties = item.at(2);
   var cHtml = cards.map(function(c) {
     var v = c.at(0) === 'T' ? '10' : c.at(0), s = c.at(1), col = (s === 'h' || s === 'd') ? 'red' : 'black';
     return '<div class="hr-c ' + col + ' suit-' + s + '"><span>' + v + '</span><span>' + suitIcons[s] + '</span></div>';
@@ -468,7 +469,7 @@ socket.on('gameState', function(state) {
       else if (p.revealedCards && p.revealedCards.length === 2) cardsHtml = '<div class="mini-cards">' + p.revealedCards.map(function(c) { return renderCard(c, true); }).join('') + '</div>';
       else if (state.stage !== 'WAITING' && !p.folded) cardsHtml = '<div class="mini-cards"><div class="card-back"></div><div class="card-back"></div></div>';
       var wrapId = p.isTurn ? ' id="activeTimerWrap"' : '';
-      var avaSrc = p.avatar || presetAvas;
+            var avaSrc = p.avatar || presetAvas.at(0);
       var avaClick = isMe ? ' onclick="openModal(\'avaModal\')"' : '';
       var infoClick = isMe ? ' onclick="openStackModal()"' : '';
       el.innerHTML = cardsHtml + '<div' + wrapId + ' class="plate-wrap' + (p.isTurn ? ' turn' : '') + '"><div class="player-plate' + (p.folded ? ' folded' : '') + '">' + (p.isDealer ? '<div class="dealer-chip">D</div>' : '') + '<img class="p-ava' + (isMe ? ' my-ava' : '') + '" src="' + avaSrc + '"' + avaClick + '><div class="p-info"' + infoClick + '><div class="p-name">' + p.name + '</div><div class="p-stack">$' + p.chips.toFixed(2) + '</div>' + (p.bet > 0 ? '<div class="p-bet">Bet: $' + p.bet.toFixed(2) + '</div>' : '') + '</div></div></div>';
