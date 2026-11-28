@@ -36,41 +36,47 @@ function addLog(msg) {
 
 function getComboEn(cards) {
     if (!cards || cards.length < 2) return '';
-    const solved = Hand.solve(cards);
-    if (solved.name === 'Straight Flush' && solved.descr.includes('Royal')) return 'Royal Flush';
-    return solved.name;
+    try {
+        const solved = Hand.solve(cards);
+        if (solved.name === 'Straight Flush' && solved.descr.includes('Royal')) return 'Royal Flush';
+        return solved.name;
+    } catch (e) {
+        return '';
+    }
 }
 
 function calcWinOdds(myCards, boardCards, opponentsCount) {
     if (!myCards || myCards.length < 2 || opponentsCount < 1) return 100;
-    const known = new Set(myCards.concat(boardCards));
-    const rem = FULL_DECK.filter(c => !known.has(c));
-    const needBoard = 5 - boardCards.length;
-    const sims = 180;
-    let score = 0;
+    try {
+        const known = new Set(myCards.concat(boardCards));
+        const rem = FULL_DECK.filter(c => !known.has(c));
+        const needBoard = 5 - boardCards.length;
+        const sims = 160;
+        let score = 0;
 
-    for (let i = 0; i < sims; i++) {
-        const pool = rem.slice();
-        for (let j = pool.length - 1; j > 0; j--) {
-            const k = Math.floor(Math.random() * (j + 1));
-            const tmp = pool[j]; pool[j] = pool[k]; pool[k] = tmp;
-        }
-        let idx = 0;
-        const simBoard = boardCards.concat(pool.slice(idx, idx + needBoard));
-        idx += needBoard;
+        for (let i = 0; i < sims; i++) {
+            const pool = rem.slice();
+            for (let j = pool.length - 1; j > 0; j--) {
+                const k = Math.floor(Math.random() * (j + 1));
+                const tmp = pool[j]; pool[j] = pool[k]; pool[k] = tmp;
+            }
+            let idx = 0;
+            const simBoard = boardCards.concat(pool.slice(idx, idx + needBoard));
+            idx += needBoard;
 
-        const myHand = Hand.solve(myCards.concat(simBoard));
-        const allHands = [myHand];
-        for (let op = 0; op < opponentsCount; op++) {
-            const opCards = [pool[idx++], pool[idx++]];
-            allHands.push(Hand.solve(opCards.concat(simBoard)));
+            const myHand = Hand.solve(myCards.concat(simBoard));
+            const allHands = [myHand];
+            for (let op = 0; op < opponentsCount; op++) {
+                const opCards = [pool[idx++], pool[idx++]];
+                allHands.push(Hand.solve(opCards.concat(simBoard)));
+            }
+            const winners = Hand.winners(allHands);
+            if (winners.includes(myHand)) score += 1 / winners.length;
         }
-        const winners = Hand.winners(allHands);
-        if (winners.includes(myHand)) {
-            score += 1 / winners.length;
-        }
+        return Math.round((score / sims) * 100);
+    } catch (e) {
+        return 50;
     }
-    return Math.round((score / sims) * 100);
 }
 
 function createDeck() {
@@ -184,7 +190,6 @@ function nextTurn() {
 
     const allMatched = active.every(p => p.acted && (p.bet === currentBet || p.chips === 0));
     if (allMatched) {
-        // Возвращаем переплату, если один игрок поставил больше, чем было у другого в All-in
         if (active.length === 2) {
             const p1 = active.at(0), p2 = active.at(1);
             if (p1.bet > p2.bet) {
@@ -205,7 +210,7 @@ function nextTurn() {
             clearTurnTimer();
             players.forEach(p => { p.bet = 0; p.acted = false; });
             currentBet = 0;
-            while (communityCards.length < 5) {
+            while (communityCards.length < 5 && deck.length > 0) {
                 communityCards.push(deck.pop());
             }
             finishHand();
@@ -216,9 +221,11 @@ function nextTurn() {
         return;
     }
 
+    let guard = 0;
     do {
         turnIndex = (turnIndex + 1) % players.length;
-    } while (players.at(turnIndex).folded || players.at(turnIndex).chips === 0);
+        guard++;
+    } while ((players.at(turnIndex).folded || players.at(turnIndex).chips === 0) && guard <= players.length);
 
     startTurnTimer();
     broadcastState();
@@ -236,7 +243,7 @@ function nextStage() {
     turnIndex = players.findIndex(p => !p.folded && p.chips > 0);
     if (turnIndex === -1) {
         clearTurnTimer();
-        while (communityCards.length < 5) communityCards.push(deck.pop());
+        while (communityCards.length < 5 && deck.length > 0) communityCards.push(deck.pop());
         finishHand();
         return;
     }
@@ -244,25 +251,33 @@ function nextStage() {
     broadcastState();
 }
 
-
-
 function finishHand() {
     clearTurnTimer();
     stage = 'WAITING';
     const active = players.filter(p => !p.folded);
     active.forEach(p => p.revealed = true);
-    const solved = active.map(p => {
-        const h = Hand.solve(p.cards.concat(communityCards));
-        h.player = p; h.enName = getComboEn(p.cards.concat(communityCards));
-        return h;
-    });
-    const winners = Hand.winners(solved);
-    const winAmt = Number((pot / winners.length).toFixed(2));
-    winners.forEach(w => w.player.chips = Number((w.player.chips + winAmt).toFixed(2)));
-    dealerIndex = (dealerIndex + 1) % players.length;
 
-    const names = winners.map(w => `${w.player.name} (${w.enName})`).join(', ');
-    broadcastState(`Winner: ${names} (+$${winAmt.toFixed(2)})! Next hand in ${AUTO_NEXT_SECONDS}s...`);
+    try {
+        const solved = active.map(p => {
+            const h = Hand.solve(p.cards.concat(communityCards));
+            h.player = p;
+            h.enName = getComboEn(p.cards.concat(communityCards));
+            return h;
+        });
+        const winners = Hand.winners(solved);
+        const winAmt = Number((pot / winners.length).toFixed(2));
+        winners.forEach(w => w.player.chips = Number((w.player.chips + winAmt).toFixed(2)));
+        dealerIndex = (dealerIndex + 1) % players.length;
+
+        const names = winners.map(w => `${w.player.name} (${w.enName})`).join(', ');
+        broadcastState(`Winner: ${names} (+$${winAmt.toFixed(2)})! Next hand in ${AUTO_NEXT_SECONDS}s...`);
+    } catch (e) {
+        if (active.length > 0) {
+            active.at(0).chips = Number((active.at(0).chips + pot).toFixed(2));
+        }
+        dealerIndex = (dealerIndex + 1) % Math.max(1, players.length);
+        broadcastState(`Hand finished! Next hand in ${AUTO_NEXT_SECONDS}s...`);
+    }
     scheduleAutoStart();
 }
 
@@ -285,7 +300,7 @@ io.on('connection', (socket) => {
 
     socket.on('startHand', () => startNewHand());
 
-        socket.on('showCards', () => {
+    socket.on('showCards', () => {
         const p = players.find(x => x.id === socket.id);
         if (!p || stage !== 'WAITING' || p.cards.length !== 2 || p.revealed) return;
         p.revealed = true;
@@ -298,7 +313,6 @@ io.on('connection', (socket) => {
         p.avatar = avatar;
         broadcastState();
     });
-
 
     socket.on('adjustStack', ({ addAmt, subAmt }) => {
         const p = players.find(x => x.id === socket.id);
@@ -333,11 +347,16 @@ io.on('connection', (socket) => {
     socket.on('action', ({ type, amount }) => {
         const p = players.at(turnIndex);
         if (!p || p.id !== socket.id || stage === 'WAITING') return;
-        if (type === 'fold') { p.folded = true; p.acted = true; io.emit('playSound', 'fold'); addLog(`${p.name} folds`); }
-        else if (type === 'call') {
+        if (type === 'fold') {
+            p.folded = true; p.acted = true;
+            io.emit('playSound', 'fold');
+            addLog(`${p.name} folds`);
+        } else if (type === 'call') {
             const toCall = Math.min(p.chips, Number((currentBet - p.bet).toFixed(2)));
-            p.chips = Number((p.chips - toCall).toFixed(2)); p.bet = Number((p.bet + toCall).toFixed(2));
-            pot = Number((pot + toCall).toFixed(2)); p.acted = true;
+            p.chips = Number((p.chips - toCall).toFixed(2));
+            p.bet = Number((p.bet + toCall).toFixed(2));
+            pot = Number((pot + toCall).toFixed(2));
+            p.acted = true;
             if (p.chips === 0 && toCall > 0) io.emit('playSound', 'allin');
             else io.emit('playSound', toCall > 0 ? 'call' : 'check');
             addLog(toCall > 0 ? `${p.name} calls $${toCall.toFixed(2)}` : `${p.name} checks`);
@@ -345,11 +364,19 @@ io.on('connection', (socket) => {
             const raiseAmt = Math.max(2.50, Number(amount) || 2.50);
             const target = Number((currentBet + raiseAmt).toFixed(2));
             const toAdd = Math.min(p.chips, Number((target - p.bet).toFixed(2)));
-            p.chips = Number((p.chips - toAdd).toFixed(2)); p.bet = Number((p.bet + toAdd).toFixed(2));
-            pot = Number((pot + toAdd).toFixed(2)); currentBet = p.bet;
-            players.forEach(x => { if (x.id !== p.id) x.acted = false; }); p.acted = true;
-            if (p.chips === 0) { io.emit('playSound', 'allin'); addLog(`${p.name} goes ALL-IN ($${p.bet.toFixed(2)})!`); }
-            else { io.emit('playSound', 'raise'); addLog(`${p.name} raises to $${p.bet.toFixed(2)}`); }
+            p.chips = Number((p.chips - toAdd).toFixed(2));
+            p.bet = Number((p.bet + toAdd).toFixed(2));
+            pot = Number((pot + toAdd).toFixed(2));
+            currentBet = p.bet;
+            players.forEach(x => { if (x.id !== p.id) x.acted = false; });
+            p.acted = true;
+            if (p.chips === 0) {
+                io.emit('playSound', 'allin');
+                addLog(`${p.name} goes ALL-IN ($${p.bet.toFixed(2)})!`);
+            } else {
+                io.emit('playSound', 'raise');
+                addLog(`${p.name} raises to $${p.bet.toFixed(2)}`);
+            }
         }
         nextTurn();
     });
