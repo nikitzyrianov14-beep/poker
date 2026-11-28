@@ -292,20 +292,85 @@ function applyLiveAvatar() {
 }
 
 var audioCtx = null;
+function playChipClink(ctx, startTime, freq) {
+  var osc = ctx.createOscillator();
+  var gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, startTime);
+  osc.frequency.exponentialRampToValueAtTime(freq * 1.18, startTime + 0.04);
+  gain.gain.setValueAtTime(0.28, startTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.14);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(startTime); osc.stop(startTime + 0.14);
+}
+
+function playTableKnock(ctx, startTime) {
+  var osc = ctx.createOscillator();
+  var gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(145, startTime);
+  osc.frequency.exponentialRampToValueAtTime(52, startTime + 0.08);
+  gain.gain.setValueAtTime(0.65, startTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.09);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(startTime); osc.stop(startTime + 0.09);
+}
+
+function playCardSlide(ctx, startTime) {
+  var bufferSize = Math.floor(ctx.sampleRate * 0.18);
+  var buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  var data = buffer.getChannelData(0);
+  for (var i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+  var noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+  var filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(1800, startTime);
+  filter.Q.setValueAtTime(1.5, startTime);
+  var gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.45, startTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.18);
+  noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+  noise.start(startTime);
+}
+
 function playPokerSound(type) {
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
-    var now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    if (type === 'check') { osc.type = 'triangle'; osc.frequency.setValueAtTime(220, now); osc.frequency.exponentialRampToValueAtTime(110, now + 0.08); gain.gain.setValueAtTime(0.35, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09); osc.start(now); osc.stop(now + 0.09); }
-    else if (type === 'call') { osc.type = 'sine'; osc.frequency.setValueAtTime(650, now); osc.frequency.setValueAtTime(900, now + 0.05); gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14); osc.start(now); osc.stop(now + 0.14); }
-    else if (type === 'raise') { osc.type = 'triangle'; osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(880, now + 0.18); gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2); osc.start(now); osc.stop(now + 0.2); }
-    else if (type === 'fold') { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(300, now); osc.frequency.exponentialRampToValueAtTime(95, now + 0.18); gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2); osc.start(now); osc.stop(now + 0.2); }
-    else if (type === 'allin') { osc.type = 'square'; osc.frequency.setValueAtTime(330, now); osc.frequency.setValueAtTime(495, now + 0.09); osc.frequency.setValueAtTime(660, now + 0.18); gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35); osc.start(now); osc.stop(now + 0.35); }
+    var now = audioCtx.currentTime;
+
+    if (type === 'check') {
+      playTableKnock(audioCtx, now);
+      playTableKnock(audioCtx, now + 0.13);
+    } else if (type === 'fold') {
+      playCardSlide(audioCtx, now);
+    } else if (type === 'call') {
+      playChipClink(audioCtx, now, 2400);
+      playChipClink(audioCtx, now + 0.06, 3100);
+    } else if (type === 'raise') {
+      playChipClink(audioCtx, now, 2200);
+      playChipClink(audioCtx, now + 0.05, 2900);
+      playChipClink(audioCtx, now + 0.10, 3600);
+      playChipClink(audioCtx, now + 0.15, 4200);
+    } else if (type === 'allin') {
+      playChipClink(audioCtx, now, 2100);
+      playChipClink(audioCtx, now + 0.04, 2800);
+      playChipClink(audioCtx, now + 0.08, 3500);
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        var utter = new SpeechSynthesisUtterance('Вот это нихуя себе!');
+        utter.lang = 'ru-RU';
+        utter.rate = 1.05;
+        utter.pitch = 0.9;
+        utter.volume = 1.0;
+        window.speechSynthesis.speak(utter);
+      }
+    }
   } catch (e) {}
 }
 socket.on('playSound', function(type) { playPokerSound(type); });
+
 
 var rankingsData = [
   ['1. Royal Flush', ['As','Ks','Qs','Js','Ts'], 0], ['2. Straight Flush', ['5c','4c','3c','2c','Ac'], 0],
