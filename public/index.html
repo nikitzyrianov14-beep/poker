@@ -106,6 +106,13 @@ body.deck-four .suit-d { color: #2563eb !important; } body.deck-four .suit-c { c
 .act-btn { padding: 8px 14px; border: none; border-radius: 5px; font-weight: 700; cursor: pointer; font-size: 13px; }
 .btn-call { background: #16a34a; color: #fff; } .btn-raise { background: #eab308; color: #000; }
 .btn-fold { background: #dc2626; color: #fff; } .btn-show { background: #3b82f6; color: #fff; }
+.preact-box { display: flex; gap: 8px; }
+.pre-btn {
+  padding: 8px 14px; border-radius: 5px; font-size: 12px; font-weight: 700; cursor: pointer;
+  background: #2b2927; color: #cbd5e1; border: 2px solid #524e4b; transition: all 0.15s;
+}
+.pre-btn.active-cf { background: #991b1b; border-color: #ef4444; color: #fff; }
+.pre-btn.active-ca { background: #15803d; border-color: #22c55e; color: #fff; }
 .raise-panel { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #3a3735; padding-top: 8px; }
 .preset-row { display: flex; align-items: center; gap: 6px; }
 .preset-btn { background: #3a3735; color: #e5e5e5; border: 1px solid #555; padding: 5px 10px; border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer; flex: 1; }
@@ -189,6 +196,10 @@ body.deck-four .suit-d { color: #2563eb !important; } body.deck-four .suit-c { c
       <button class="act-btn btn-call" id="callBtn" onclick="act('call')">CHECK [C]</button>
       <button class="act-btn btn-raise" id="raiseBtn" onclick="act('raise')">RAISE [R]</button>
       <button class="act-btn btn-fold" id="foldBtn" onclick="act('fold')">FOLD [F]</button>
+    </div>
+    <div class="preact-box" id="preActBox" style="display:none;">
+      <button class="pre-btn" id="preCFBtn" onclick="togglePreAct('cf')">CHECK / FOLD [F]</button>
+      <button class="pre-btn" id="preCABtn" onclick="togglePreAct('ca')">CALL ANY [C]</button>
     </div>
     <button class="act-btn btn-show" id="showBtn" style="display:none;" onclick="socket.emit('showCards')">SHOW CARDS [S]</button>
   </div>
@@ -275,7 +286,7 @@ var socket = io();
 var suitIcons = { h: '&hearts;', d: '&diams;', c: '&clubs;', s: '&spades;' };
 var selectedSeat = 0, myCards = [], myStack = 0, currentPot = 0, isMyTurn = false, canShowCards = false, activeDrawer = null;
 var turnDeadline = 0, turnDuration = 30000, lastTickSec = -1;
-var minRaiseTo = 5.00, maxRaiseTo = 100.00, lastCurrentBet = 0, currentStage = 'WAITING', winCardsList = [];
+var minRaiseTo = 5.00, maxRaiseTo = 100.00, lastCurrentBet = 0, currentStage = 'WAITING', winCardsList = [], preActMode = '';
 
 function makeSvgAva(bg, txt) {
   return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://w3.org" width="80" height="80"><rect width="80" height="80" fill="' + bg + '"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="bold" font-size="34">' + txt + '</text></svg>');
@@ -408,6 +419,18 @@ function sendChat() {
   if (inp.value.trim()) { socket.emit('chatMsg', inp.value); inp.value = ''; }
 }
 
+function togglePreAct(mode) {
+  preActMode = (preActMode === mode) ? '' : mode;
+  renderPreActButtons();
+}
+function renderPreActButtons() {
+  var cf = document.getElementById('preCFBtn');
+  var ca = document.getElementById('preCABtn');
+  if (!cf || !ca) return;
+  cf.className = 'pre-btn' + (preActMode === 'cf' ? ' active-cf' : '');
+  ca.className = 'pre-btn' + (preActMode === 'ca' ? ' active-ca' : '');
+}
+
 function updateRaiseBtnText() {
   var val = Number(document.getElementById('raiseAmt').value) || minRaiseTo;
   var btn = document.getElementById('raiseBtn');
@@ -446,7 +469,11 @@ document.addEventListener('keydown', function(e) {
   if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
   var k = e.key.toLowerCase();
   if ((k === 's' || k === 'ы') && canShowCards) { socket.emit('showCards'); return; }
-  if (!isMyTurn) return;
+  if (!isMyTurn) {
+    if (k === 'c' || k === 'с') togglePreAct('ca');
+    else if (k === 'f' || k === 'а') togglePreAct('cf');
+    return;
+  }
   if (k === 'c' || k === 'с') act('call');
   else if (k === 'f' || k === 'а') act('fold');
   else if (k === 'r' || k === 'к') act('raise');
@@ -461,8 +488,6 @@ setInterval(function() {
   var pct = Math.min(100, (rem / turnDuration) * 100);
   var col = pct > 50 ? '#4ade80' : (pct > 25 ? '#facc15' : '#ef4444');
   activeWrap.style.background = 'conic-gradient(' + col + ' ' + ((pct / 100) * 360) + 'deg, #3a3735 0deg)';
-}, 50);
-
 function renderCard(c, mini) {
   var val = c.at(0) === 'T' ? '10' : c.at(0), suit = c.at(1), col = (suit === 'h' || suit === 'd') ? 'red' : 'black';
   var hl = '';
@@ -478,7 +503,7 @@ function act(type) {
   socket.emit('action', { type: type, amount: raiseBy });
 }
 
-socket.on('yourCards', function(cards) { myCards = cards; });
+socket.on('yourCards', function(cards) { myCards = cards; preActMode = ''; renderPreActButtons(); });
 socket.on('yourCombo', function(data) {
   var pill = document.getElementById('myComboPill');
   if (!data || !data.combo) { pill.innerHTML = ''; return; }
@@ -533,6 +558,10 @@ socket.on('gameState', function(state) {
 
   document.getElementById('actionBar').style.display = me ? 'flex' : 'none';
   document.getElementById('turnBtns').style.display = isMyTurn ? 'flex' : 'none';
+  var showPre = Boolean(me && !isMyTurn && !me.folded && state.stage !== 'WAITING');
+  document.getElementById('preActBox').style.display = showPre ? 'flex' : 'none';
+  if (!me || me.folded || state.stage === 'WAITING') { preActMode = ''; renderPreActButtons(); }
+
   document.getElementById('raisePanel').style.display = (isMyTurn && maxRaiseTo > state.currentBet) ? 'flex' : 'none';
   document.getElementById('raiseBtn').style.display = (isMyTurn && maxRaiseTo > state.currentBet) ? 'inline-block' : 'none';
   document.getElementById('showBtn').style.display = canShowCards ? 'inline-block' : 'none';
@@ -558,6 +587,14 @@ socket.on('gameState', function(state) {
     }
     var toCall = Number((state.currentBet - me.bet).toFixed(2));
     document.getElementById('callBtn').innerText = toCall > 0 ? 'CALL $' + toCall.toFixed(2) + ' [C]' : 'CHECK [C]';
+
+    if (isMyTurn && preActMode) {
+      var modeToRun = preActMode;
+      preActMode = '';
+      renderPreActButtons();
+      var chosenAction = (modeToRun === 'ca') ? 'call' : (toCall > 0 ? 'fold' : 'call');
+      setTimeout(function() { socket.emit('action', { type: chosenAction, amount: 0 }); }, 150);
+    }
   }
   var sorted = state.players.slice().sort(function(a, b) { return (b.chips - b.buyIn) - (a.chips - a.buyIn); });
   document.getElementById('lbBody').innerHTML = sorted.map(function(p, idx) {
