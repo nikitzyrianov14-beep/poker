@@ -181,12 +181,45 @@ function nextTurn() {
         scheduleAutoStart();
         return;
     }
-    if (active.every(p => p.acted && (p.bet === currentBet || p.chips === 0))) {
+
+    const allMatched = active.every(p => p.acted && (p.bet === currentBet || p.chips === 0));
+    if (allMatched) {
+        // Возвращаем переплату, если один игрок поставил больше, чем было у другого в All-in
+        if (active.length === 2) {
+            const p1 = active.at(0), p2 = active.at(1);
+            if (p1.bet > p2.bet) {
+                const diff = Number((p1.bet - p2.bet).toFixed(2));
+                p1.chips = Number((p1.chips + diff).toFixed(2));
+                p1.bet = p2.bet;
+                pot = Number((pot - diff).toFixed(2));
+            } else if (p2.bet > p1.bet) {
+                const diff = Number((p2.bet - p1.bet).toFixed(2));
+                p2.chips = Number((p2.chips + diff).toFixed(2));
+                p2.bet = p1.bet;
+                pot = Number((pot - diff).toFixed(2));
+            }
+        }
+
+        const canStillBet = active.filter(p => p.chips > 0);
+        if (canStillBet.length <= 1) {
+            clearTurnTimer();
+            players.forEach(p => { p.bet = 0; p.acted = false; });
+            currentBet = 0;
+            while (communityCards.length < 5) {
+                communityCards.push(deck.pop());
+            }
+            finishHand();
+            return;
+        }
+
         nextStage();
         return;
     }
-    do { turnIndex = (turnIndex + 1) % players.length; }
-    while (players.at(turnIndex).folded || players.at(turnIndex).chips === 0);
+
+    do {
+        turnIndex = (turnIndex + 1) % players.length;
+    } while (players.at(turnIndex).folded || players.at(turnIndex).chips === 0);
+
     startTurnTimer();
     broadcastState();
 }
@@ -195,28 +228,22 @@ function nextStage() {
     players.forEach(p => { p.bet = 0; p.acted = false; });
     currentBet = 0;
 
-    const active = players.filter(p => !p.folded);
-    const canBet = active.filter(p => p.chips > 0);
-
-    // Если кто-то пошел All-in и торговаться больше некому — сразу открываем все 5 карт и определяем победителя!
-    if (canBet.length <= 1) {
-        clearTurnTimer();
-        while (communityCards.length < 5) {
-            communityCards.push(deck.pop());
-        }
-        finishHand();
-        return;
-    }
-
     if (stage === 'PREFLOP') { stage = 'FLOP'; communityCards.push(deck.pop(), deck.pop(), deck.pop()); addLog('--- FLOP ---'); }
     else if (stage === 'FLOP') { stage = 'TURN'; communityCards.push(deck.pop()); addLog('--- TURN ---'); }
     else if (stage === 'TURN') { stage = 'RIVER'; communityCards.push(deck.pop()); addLog('--- RIVER ---'); }
     else if (stage === 'RIVER') { finishHand(); return; }
 
     turnIndex = players.findIndex(p => !p.folded && p.chips > 0);
+    if (turnIndex === -1) {
+        clearTurnTimer();
+        while (communityCards.length < 5) communityCards.push(deck.pop());
+        finishHand();
+        return;
+    }
     startTurnTimer();
     broadcastState();
 }
+
 
 
 function finishHand() {
