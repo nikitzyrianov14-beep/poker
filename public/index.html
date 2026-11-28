@@ -45,7 +45,6 @@ body { font-family: 'Segoe UI', sans-serif; background: #232120; color: #e5e5e5;
 .mini-card .card-suit-sm { font-size: 11px; }
 .mini-card .card-center { bottom: 4px; right: 5px; font-size: 22px; }
 
-/* Winning Cards Highlight */
 .win-card {
   border: 2px solid #facc15 !important;
   box-shadow: 0 0 18px #facc15, 0 0 6px #fef08a !important;
@@ -100,8 +99,7 @@ body.deck-four .suit-d { color: #2563eb !important; } body.deck-four .suit-c { c
 .p-bet { font-size: 11px; color: #fbbf24; }
 .dealer-chip { position: absolute; top: -10px; right: -10px; background: #fff; color: #000; font-weight: 900; font-size: 12px; width: 22px; height: 22px; line-height: 22px; border-radius: 50%; border: 2px solid #000; z-index: 3; text-align: center; }
 .mini-cards { display: flex; justify-content: center; gap: 5px; margin-bottom: 5px; }
-
-  .action-bar { position: fixed; bottom: 14px; right: 20px; display: flex; flex-direction: column; gap: 8px; background: rgba(25,25,25,0.95); padding: 12px 16px; border-radius: 8px; border: 1px solid #444; z-index: 20; min-width: 410px; }
+.action-bar { position: fixed; bottom: 14px; right: 20px; display: flex; flex-direction: column; gap: 8px; background: rgba(25,25,25,0.95); padding: 12px 16px; border-radius: 8px; border: 1px solid #444; z-index: 20; min-width: 410px; }
 .action-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .combo-pill { color: #facc15; font-size: 13px; font-weight: 700; }
 .win-badge { background: #14532d; color: #4ade80; border: 1px solid #22c55e; padding: 2px 7px; border-radius: 4px; font-size: 12px; margin-left: 6px; }
@@ -174,7 +172,6 @@ body.deck-four .suit-d { color: #2563eb !important; } body.deck-four .suit-c { c
   <button class="deck-btn" style="background:#eab308; color:#111;" onclick="setDeck('deck-gold')">GLD</button>
   <button class="deck-btn" style="background:#fff; color:#2563eb;" onclick="setDeck('deck-four')">4-C</button>
 </div>
-
 <div class="arena">
   <div class="felt" id="tableFelt">
     <div class="pot-tag">Pot: $<span id="potVal">0.00</span></div>
@@ -408,7 +405,6 @@ function submitStack() {
   socket.emit('adjustStack', { addAmt: Number(document.getElementById('addStackInp').value) || 0, subAmt: Number(document.getElementById('subStackInp').value) || 0 });
   closeModals();
 }
-function toggleDrawer(tab)
 function toggleDrawer(tab) {
   var bC = document.getElementById('bodyChat'), bL = document.getElementById('bodyLog'), tC = document.getElementById('tabChat'), tL = document.getElementById('tabLog');
   if (activeDrawer === tab) { bC.classList.remove('open'); bL.classList.remove('open'); tC.classList.remove('active'); tL.classList.remove('active'); activeDrawer = null; }
@@ -473,6 +469,7 @@ setInterval(function() {
   var col = pct > 50 ? '#4ade80' : (pct > 25 ? '#facc15' : '#ef4444');
   activeWrap.style.background = 'conic-gradient(' + col + ' ' + ((pct / 100) * 360) + 'deg, #3a3735 0deg)';
 }, 50);
+
 function renderCard(c, mini) {
   var val = c.at(0) === 'T' ? '10' : c.at(0), suit = c.at(1), col = (suit === 'h' || suit === 'd') ? 'red' : 'black';
   var hl = '';
@@ -527,7 +524,7 @@ socket.on('gameState', function(state) {
       if (isMe && myCards.length === 2 && state.stage !== 'WAITING') cardsHtml = '<div class="mini-cards">' + myCards.map(function(c) { return renderCard(c, true); }).join('') + '</div>';
       else if (p.revealedCards && p.revealedCards.length === 2) cardsHtml = '<div class="mini-cards">' + p.revealedCards.map(function(c) { return renderCard(c, true); }).join('') + '</div>';
       else if (state.stage !== 'WAITING' && !p.folded) cardsHtml = '<div class="mini-cards"><div class="card-back"></div><div class="card-back"></div></div>';
-           var wrapId = p.isTurn ? ' id="activeTimerWrap"' : '';
+      var wrapId = p.isTurn ? ' id="activeTimerWrap"' : '';
       var wrapCls = 'plate-wrap' + (p.isTurn ? ' turn' : '') + (p.wonAmount > 0 ? ' winner-glow' : '');
       var avaSrc = p.avatar || presetAvas.at(0);
       var avaClick = isMe ? ' onclick="openModal(\'avaModal\')"' : '';
@@ -537,7 +534,6 @@ socket.on('gameState', function(state) {
       el.innerHTML = cardsHtml + '<div' + wrapId + ' class="' + wrapCls + '">' + wonHtml + '<div class="player-plate' + (p.folded ? ' folded' : '') + '">' + (p.isDealer ? '<div class="dealer-chip">D</div>' : '') + '<img class="p-ava' + (isMe ? ' my-ava' : '') + '" src="' + avaSrc + '"' + avaClick + '><div class="p-info"' + infoClick + '><div class="p-name">' + p.name + sitTag + '</div><div class="p-stack">$' + p.chips.toFixed(2) + '</div>' + (p.bet > 0 ? '<div class="p-bet">Bet: $' + p.bet.toFixed(2) + '</div>' : '') + '</div></div></div>';
     }
   }
-
 
   var sitBtn = document.getElementById('sitOutBtn');
   sitBtn.style.display = me ? 'inline-block' : 'none';
