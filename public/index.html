@@ -131,6 +131,7 @@ body.deck-four .suit-d { color: #2563eb !important; } body.deck-four .suit-c { c
   <div><div class="brand">LIPOKER</div><div class="blinds">Blinds: $1.25 / $2.50 | Keys: [C] Check/Call, [F] Fold, [S] Show Cards</div></div>
   <div>
     <button class="top-btn" id="muteBtn" onclick="toggleMute()">SOUND: ON</button>
+    <input type="range" id="volSlider" min="0" max="1" step="0.05" value="0.45" style="width:70px; vertical-align:middle; accent-color:#eab308; cursor:pointer;" title="Volume">
     <button class="top-btn" onclick="openModal('lbModal')">LEADERBOARD</button>
     <button class="top-btn" onclick="openModal('hrModal')">Hand Rankings</button>
     <button class="top-btn" id="startBtn" onclick="socket.emit('startHand')">START HAND</button>
@@ -250,7 +251,7 @@ body.deck-four .suit-d { color: #2563eb !important; } body.deck-four .suit-c { c
 var socket = io();
 var suitIcons = { h: '&hearts;', d: '&diams;', c: '&clubs;', s: '&spades;' };
 var selectedSeat = 0, myCards = [], myStack = 0, currentPot = 0, isMyTurn = false, canShowCards = false, activeDrawer = null;
-var turnDeadline = 0, turnDuration = 30000;
+var turnDeadline = 0, turnDuration = 30000, lastTickSec = -1;
 
 function makeSvgAva(bg, txt) {
   return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://w3.org" width="80" height="80"><rect width="80" height="80" fill="' + bg + '"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="bold" font-size="34">' + txt + '</text></svg>');
@@ -259,7 +260,7 @@ var presetAvas = [
   makeSvgAva('#dc2626', 'A'), makeSvgAva('#2563eb', 'K'), makeSvgAva('#16a34a', 'Q'),
   makeSvgAva('#9333ea', 'J'), makeSvgAva('#d97706', '77'), makeSvgAva('#0d9488', 'VIP')
 ];
-var chosenAvatar = presetAvas[0];
+var chosenAvatar = presetAvas;
 
 function renderAvaGrids() {
   var html = presetAvas.map(function(src, idx) {
@@ -273,7 +274,7 @@ renderAvaGrids();
 function pickPresetAva(idx) { chosenAvatar = presetAvas[idx]; renderAvaGrids(); }
 
 function handleAvaUpload(e, isLive) {
-  var file = e.target.files[0];
+  var file = e.target.files;
   if (!file) return;
   var reader = new FileReader();
   reader.onload = function(ev) {
@@ -300,22 +301,37 @@ function toggleMute() {
   document.getElementById('muteBtn').innerText = soundMuted ? 'SOUND: OFF' : 'SOUND: ON';
 }
 
-var pokerSounds = {
-  deal: new Audio(encodeURI('/раздача.mp3')),
-  check: new Audio(encodeURI('/выложил карту.mp3')),
-  call: new Audio(encodeURI('/колл.mp3')),
-  raise: new Audio(encodeURI('/повысил.mp3')),
-  fold: new Audio('/fold.mp3'),
-  allin: new Audio(encodeURI('/вабанк.mp3'))
+var soundFiles = {
+  deal: '/раздача.mp3',
+  street: '/флоп.mp3',
+  check: '/выложил карту.mp3',
+  call: '/колл.mp3',
+  raise: '/повысил.mp3',
+  fold: '/fold.mp3',
+  allin: '/вабанк.mp3',
+  win: '/победа.mp3',
+  tick: '/таймер.mp3',
+  chat: '/сообщение.mp3',
+  join: '/сел.mp3'
 };
-
 
 function playPokerSound(type) {
   if (soundMuted) return;
-  try {
-    var snd = pokerSounds[type];
-    if (snd) { snd.currentTime = 0; snd.play(); }
-  } catch (e) {}
+  var volEl = document.getElementById('volSlider');
+  var vol = volEl ? Number(volEl.value) : 0.45;
+  if (vol <= 0) return;
+  var file = soundFiles[type];
+  if (!file) return;
+
+  var audio = new Audio(encodeURI(file));
+  audio.volume = type === 'allin' ? Math.min(1, vol * 1.3) : vol;
+  audio.play().catch(function() {
+    if (type === 'street') {
+      var fallback = new Audio(encodeURI(soundFiles.deal));
+      fallback.volume = vol * 0.8;
+      fallback.play().catch(function() {});
+    }
+  });
 }
 socket.on('playSound', function(type) { playPokerSound(type); });
 
@@ -327,7 +343,7 @@ var rankingsData = [
   ['9. One Pair', ['6s','6d'], 3], ['10. High Card', ['As'], 4]
 ];
 document.getElementById('hrContainer').innerHTML = rankingsData.map(function(item) {
-  var title = item[0], cards = item[1], empties = item[2];
+  var title = item, cards = item, empties = item;
   var cHtml = cards.map(function(c) {
     var v = c.at(0) === 'T' ? '10' : c.at(0), s = c.at(1), col = (s === 'h' || s === 'd') ? 'red' : 'black';
     return '<div class="hr-c ' + col + ' suit-' + s + '"><span>' + v + '</span><span>' + suitIcons[s] + '</span></div>';
@@ -400,6 +416,11 @@ setInterval(function() {
   var activeWrap = document.getElementById('activeTimerWrap');
   if (!activeWrap || !turnDeadline) return;
   var rem = Math.max(0, turnDeadline - Date.now());
+  var sec = Math.ceil(rem / 1000);
+  if (isMyTurn && sec <= 5 && sec > 0 && sec !== lastTickSec) {
+    lastTickSec = sec;
+    playPokerSound('tick');
+  }
   var pct = Math.min(100, (rem / turnDuration) * 100);
   var col = pct > 50 ? '#4ade80' : (pct > 25 ? '#facc15' : '#ef4444');
   activeWrap.style.background = 'conic-gradient(' + col + ' ' + ((pct / 100) * 360) + 'deg, #3a3735 0deg)';
