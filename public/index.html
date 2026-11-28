@@ -603,7 +603,6 @@ socket.on('gameState', function(state) {
     return '<tr class="' + (p.id === socket.id ? 'lb-me' : '') + '"><td>' + (idx + 1) + '. ' + p.name + '</td><td>$' + p.buyIn.toFixed(2) + '</td><td class="' + (profit >= 0 ? 'pos-green' : 'neg-red') + '">' + (profit >= 0 ? '+$' + profit.toFixed(2) : '-$' + Math.abs(profit).toFixed(2)) + '</td></tr>';
    }).join('');
 });
-});
 </script>
 </body>
 </html>
