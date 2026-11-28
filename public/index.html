@@ -119,6 +119,7 @@ body.deck-four .suit-d { color: #2563eb !important; } body.deck-four .suit-c { c
 <div class="topbar">
   <div><div class="brand">LIPOKER</div><div class="blinds">Blinds: $1.25 / $2.50 | Keys: [C] Check/Call, [F] Fold, [S] Show Cards</div></div>
   <div>
+    <button class="top-btn" id="muteBtn" onclick="toggleMute()">SOUND: ON</button>
     <button class="top-btn" onclick="openModal('lbModal')">LEADERBOARD</button>
     <button class="top-btn" onclick="openModal('hrModal')">Hand Rankings</button>
     <button class="top-btn" id="startBtn" onclick="socket.emit('startHand')">START HAND</button>
@@ -292,86 +293,48 @@ function applyLiveAvatar() {
 }
 
 var audioCtx = null;
-function playChipClink(ctx, startTime, freq) {
+var soundMuted = false;
+function toggleMute() {
+  soundMuted = !soundMuted;
+  document.getElementById('muteBtn').innerText = soundMuted ? 'SOUND: OFF' : 'SOUND: ON';
+}
+
+function softTone(ctx, time, freq, endFreq, dur, vol) {
   var osc = ctx.createOscillator();
   var gain = ctx.createGain();
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(freq, startTime);
-  osc.frequency.exponentialRampToValueAtTime(freq * 1.18, startTime + 0.04);
-  gain.gain.setValueAtTime(0.28, startTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.14);
+  osc.frequency.setValueAtTime(freq, time);
+  if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, time + dur);
+  gain.gain.setValueAtTime(0.001, time);
+  gain.gain.linearRampToValueAtTime(vol, time + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
   osc.connect(gain); gain.connect(ctx.destination);
-  osc.start(startTime); osc.stop(startTime + 0.14);
-}
-
-function playTableKnock(ctx, startTime) {
-  var osc = ctx.createOscillator();
-  var gain = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(145, startTime);
-  osc.frequency.exponentialRampToValueAtTime(52, startTime + 0.08);
-  gain.gain.setValueAtTime(0.65, startTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.09);
-  osc.connect(gain); gain.connect(ctx.destination);
-  osc.start(startTime); osc.stop(startTime + 0.09);
-}
-
-function playCardSlide(ctx, startTime) {
-  var bufferSize = Math.floor(ctx.sampleRate * 0.18);
-  var buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  var data = buffer.getChannelData(0);
-  for (var i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-  var noise = ctx.createBufferSource();
-  noise.buffer = buffer;
-  var filter = ctx.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(1800, startTime);
-  filter.Q.setValueAtTime(1.5, startTime);
-  var gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.45, startTime);
-  gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.18);
-  noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
-  noise.start(startTime);
+  osc.start(time); osc.stop(time + dur + 0.01);
 }
 
 function playPokerSound(type) {
+  if (soundMuted) return;
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
     var now = audioCtx.currentTime;
-
     if (type === 'check') {
-      playTableKnock(audioCtx, now);
-      playTableKnock(audioCtx, now + 0.13);
+      softTone(audioCtx, now, 130, 65, 0.07, 0.25);
+      softTone(audioCtx, now + 0.11, 130, 65, 0.07, 0.25);
     } else if (type === 'fold') {
-      playCardSlide(audioCtx, now);
+      softTone(audioCtx, now, 280, 120, 0.12, 0.14);
     } else if (type === 'call') {
-      playChipClink(audioCtx, now, 2400);
-      playChipClink(audioCtx, now + 0.06, 3100);
+      softTone(audioCtx, now, 520, 660, 0.10, 0.15);
     } else if (type === 'raise') {
-      playChipClink(audioCtx, now, 2200);
-      playChipClink(audioCtx, now + 0.05, 2900);
-      playChipClink(audioCtx, now + 0.10, 3600);
-      playChipClink(audioCtx, now + 0.15, 4200);
+      softTone(audioCtx, now, 440, 554, 0.12, 0.16);
+      softTone(audioCtx, now + 0.07, 554, 659, 0.14, 0.16);
     } else if (type === 'allin') {
-      playChipClink(audioCtx, now, 2100);
-      playChipClink(audioCtx, now + 0.04, 2800);
-      playChipClink(audioCtx, now + 0.08, 3500);
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        var utter = new SpeechSynthesisUtterance('Вот это нихуя себе!');
-        utter.lang = 'ru-RU';
-        utter.rate = 1.05;
-        utter.pitch = 0.9;
-        utter.volume = 1.0;
-        window.speechSynthesis.speak(utter);
-      }
+      softTone(audioCtx, now, 110, 55, 0.35, 0.35);
+      softTone(audioCtx, now + 0.05, 523, 784, 0.28, 0.18);
     }
   } catch (e) {}
 }
 socket.on('playSound', function(type) { playPokerSound(type); });
-
-
 var rankingsData = [
   ['1. Royal Flush', ['As','Ks','Qs','Js','Ts'], 0], ['2. Straight Flush', ['5c','4c','3c','2c','Ac'], 0],
   ['3. Four of a Kind', ['4c','4s','4d','4h'], 1], ['4. Full House', ['8c','8s','5d','5h','5c'], 0],
@@ -383,8 +346,7 @@ document.getElementById('hrContainer').innerHTML = rankingsData.map(function(ite
   var title = item.at(0), cards = item.at(1), empties = item.at(2);
   var cHtml = cards.map(function(c) {
     var v = c.at(0) === 'T' ? '10' : c.at(0), s = c.at(1), col = (s === 'h' || s === 'd') ? 'red' : 'black';
-      return '<div class="hr-c ' + col + ' suit-' + s + '"><span>' + v + '</span><span>' + suitIcons[s] + '</span></div>';
-
+    return '<div class="hr-c ' + col + ' suit-' + s + '"><span>' + v + '</span><span>' + suitIcons[s] + '</span></div>';
   }).join('');
   return '<div class="hr-row"><span>' + title + '</span><div class="hr-cards">' + cHtml + Array(empties).fill('<div class="hr-empty"></div>').join('') + '</div></div>';
 }).join('');
@@ -501,7 +463,7 @@ socket.on('gameState', function(state) {
       else if (p.revealedCards && p.revealedCards.length === 2) cardsHtml = '<div class="mini-cards">' + p.revealedCards.map(function(c) { return renderCard(c, true); }).join('') + '</div>';
       var wrapId = p.isTurn ? ' id="activeTimerWrap"' : '';
       var avaSrc = p.avatar || presetAvas;
-      var avaClick = isMe ? ' onclick="openModal(\'avaModal\')" title="Click to change avatar"' : '';
+      var avaClick = isMe ? ' onclick="openModal(\'avaModal\')"' : '';
       var infoClick = isMe ? ' onclick="openStackModal()"' : '';
       el.innerHTML = cardsHtml + '<div' + wrapId + ' class="plate-wrap' + (p.isTurn ? ' turn' : '') + '"><div class="player-plate' + (p.folded ? ' folded' : '') + '">' + (p.isDealer ? '<div class="dealer-chip">D</div>' : '') + '<img class="p-ava' + (isMe ? ' my-ava' : '') + '" src="' + avaSrc + '"' + avaClick + '><div class="p-info"' + infoClick + '><div class="p-name">' + p.name + '</div><div class="p-stack">$' + p.chips.toFixed(2) + '</div>' + (p.bet > 0 ? '<div class="p-bet">Bet: $' + p.bet.toFixed(2) + '</div>' : '') + '</div></div></div>';
     }
