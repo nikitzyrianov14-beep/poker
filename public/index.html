@@ -488,6 +488,7 @@ setInterval(function() {
   var pct = Math.min(100, (rem / turnDuration) * 100);
   var col = pct > 50 ? '#4ade80' : (pct > 25 ? '#facc15' : '#ef4444');
   activeWrap.style.background = 'conic-gradient(' + col + ' ' + ((pct / 100) * 360) + 'deg, #3a3735 0deg)';
+  }, 50);
 function renderCard(c, mini) {
   var val = c.at(0) === 'T' ? '10' : c.at(0), suit = c.at(1), col = (suit === 'h' || suit === 'd') ? 'red' : 'black';
   var hl = '';
