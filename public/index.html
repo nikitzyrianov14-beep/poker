@@ -106,9 +106,6 @@ body.deck-four .suit-d { color: #2563eb !important; } body.deck-four .suit-c { c
 .act-btn { padding: 8px 14px; border: none; border-radius: 5px; font-weight: 700; cursor: pointer; font-size: 13px; }
 .btn-call { background: #16a34a; color: #fff; } .btn-raise { background: #eab308; color: #000; }
 .btn-fold { background: #dc2626; color: #fff; } .btn-show { background: #3b82f6; color: #fff; }
-.preact-row { display: flex; gap: 12px; align-items: center; border-top: 1px solid #3a3735; padding-top: 7px; font-size: 12px; color: #d4d4d4; }
-.preact-lbl { display: flex; align-items: center; gap: 5px; cursor: pointer; background: #322f2d; padding: 5px 10px; border-radius: 4px; border: 1px solid #4a4643; flex: 1; justify-content: center; font-weight: 600; }
-.preact-lbl input { accent-color: #eab308; cursor: pointer; }
 .raise-panel { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #3a3735; padding-top: 8px; }
 .preset-row { display: flex; align-items: center; gap: 6px; }
 .preset-btn { background: #3a3735; color: #e5e5e5; border: 1px solid #555; padding: 5px 10px; border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer; flex: 1; }
@@ -148,7 +145,7 @@ body.deck-four .suit-d { color: #2563eb !important; } body.deck-four .suit-c { c
 </head>
 <body>
 <div class="topbar">
-  <div><div class="brand">LIPOKER</div><div class="blinds">Blinds: $1.25 / $2.50 | Keys: [C] Call, [R] Raise, [F] Fold, [S] Show</div></div>
+  <div><div class="brand">LIPOKER</div><div class="blinds">Blinds: $1.25 / $2.50 | Keys: [C] Check/Call, [R] Raise, [F] Fold, [S] Show</div></div>
   <div>
     <button class="top-btn" id="sitOutBtn" style="display:none;" onclick="socket.emit('toggleSitOut')">SIT OUT</button>
     <button class="top-btn" id="muteBtn" onclick="toggleMute()">SOUND: ON</button>
@@ -481,9 +478,7 @@ function act(type) {
   socket.emit('action', { type: type, amount: raiseBy });
 }
 
-socket.on('yourCards', function(cards) {
-  myCards = cards;
-});
+socket.on('yourCards', function(cards) { myCards = cards; });
 socket.on('yourCombo', function(data) {
   var pill = document.getElementById('myComboPill');
   if (!data || !data.combo) { pill.innerHTML = ''; return; }
@@ -538,7 +533,6 @@ socket.on('gameState', function(state) {
 
   document.getElementById('actionBar').style.display = me ? 'flex' : 'none';
   document.getElementById('turnBtns').style.display = isMyTurn ? 'flex' : 'none';
-  document.getElementById('preActRow').style.display = (me && !isMyTurn && !me.folded && state.stage !== 'WAITING') ? 'flex' : 'none';
   document.getElementById('raisePanel').style.display = (isMyTurn && maxRaiseTo > state.currentBet) ? 'flex' : 'none';
   document.getElementById('raiseBtn').style.display = (isMyTurn && maxRaiseTo > state.currentBet) ? 'inline-block' : 'none';
   document.getElementById('showBtn').style.display = canShowCards ? 'inline-block' : 'none';
