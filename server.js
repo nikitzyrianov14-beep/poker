@@ -171,6 +171,7 @@ function startNewHand() {
     pot = Number((sbPay + bbPay).toFixed(2));
 
     turnIndex = n === 2 ? sbIdx : (dIdx + 3) % n;
+    io.emit('playSound', 'deal');
     startTurnTimer();
     broadcastState('New hand! Blinds $1.25 / $2.50');
 }
@@ -183,6 +184,7 @@ function nextTurn() {
         w.chips = Number((w.chips + pot).toFixed(2));
         stage = 'WAITING';
         dealerIndex = (dealerIndex + 1) % players.length;
+        setTimeout(() => io.emit('playSound', 'win'), 200);
         broadcastState(`${w.name} wins $${pot.toFixed(2)}! Next hand in ${AUTO_NEXT_SECONDS}s...`);
         scheduleAutoStart();
         return;
@@ -230,7 +232,6 @@ function nextTurn() {
     startTurnTimer();
     broadcastState();
 }
-
 function nextStage() {
     players.forEach(p => { p.bet = 0; p.acted = false; });
     currentBet = 0;
@@ -247,6 +248,7 @@ function nextStage() {
         finishHand();
         return;
     }
+    setTimeout(() => io.emit('playSound', 'street'), 250);
     startTurnTimer();
     broadcastState();
 }
@@ -270,6 +272,7 @@ function finishHand() {
         dealerIndex = (dealerIndex + 1) % players.length;
 
         const names = winners.map(w => `${w.player.name} (${w.enName})`).join(', ');
+        setTimeout(() => io.emit('playSound', 'win'), 250);
         broadcastState(`Winner: ${names} (+$${winAmt.toFixed(2)})! Next hand in ${AUTO_NEXT_SECONDS}s...`);
     } catch (e) {
         if (active.length > 0) {
@@ -290,6 +293,7 @@ io.on('connection', (socket) => {
             id: socket.id, name, avatar: avatar || '', seat, cards: [],
             chips: 100, buyIn: 100, bet: 0, folded: false, acted: false, revealed: false
         });
+        io.emit('playSound', 'join');
         if (players.length >= 2 && stage === 'WAITING') {
             broadcastState(`${name} took seat #${seat + 1}. Starting in ${AUTO_NEXT_SECONDS}s...`);
             scheduleAutoStart();
@@ -341,7 +345,10 @@ io.on('connection', (socket) => {
 
     socket.on('chatMsg', (text) => {
         const p = players.find(x => x.id === socket.id);
-        if (text && text.trim()) io.emit('chatMessage', { sender: p ? p.name : 'Guest', text: text.trim().slice(0, 120) });
+        if (text && text.trim()) {
+            io.emit('playSound', 'chat');
+            io.emit('chatMessage', { sender: p ? p.name : 'Guest', text: text.trim().slice(0, 120) });
+        }
     });
 
     socket.on('action', ({ type, amount }) => {
