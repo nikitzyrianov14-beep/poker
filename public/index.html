@@ -527,7 +527,7 @@ socket.on('gameState', function(state) {
       if (isMe && myCards.length === 2 && state.stage !== 'WAITING') cardsHtml = '<div class="mini-cards">' + myCards.map(function(c) { return renderCard(c, true); }).join('') + '</div>';
       else if (p.revealedCards && p.revealedCards.length === 2) cardsHtml = '<div class="mini-cards">' + p.revealedCards.map(function(c) { return renderCard(c, true); }).join('') + '</div>';
       else if (state.stage !== 'WAITING' && !p.folded) cardsHtml = '<div class="mini-cards"><div class="card-back"></div><div class="card-back"></div></div>';
-      var wrapId = p.isTurn ? ' id="activeTimerWrap"' : '';
+           var wrapId = p.isTurn ? ' id="activeTimerWrap"' : '';
       var wrapCls = 'plate-wrap' + (p.isTurn ? ' turn' : '') + (p.wonAmount > 0 ? ' winner-glow' : '');
       var avaSrc = p.avatar || presetAvas.at(0);
       var avaClick = isMe ? ' onclick="openModal(\'avaModal\')"' : '';
@@ -537,6 +537,7 @@ socket.on('gameState', function(state) {
       el.innerHTML = cardsHtml + '<div' + wrapId + ' class="' + wrapCls + '">' + wonHtml + '<div class="player-plate' + (p.folded ? ' folded' : '') + '">' + (p.isDealer ? '<div class="dealer-chip">D</div>' : '') + '<img class="p-ava' + (isMe ? ' my-ava' : '') + '" src="' + avaSrc + '"' + avaClick + '><div class="p-info"' + infoClick + '><div class="p-name">' + p.name + sitTag + '</div><div class="p-stack">$' + p.chips.toFixed(2) + '</div>' + (p.bet > 0 ? '<div class="p-bet">Bet: $' + p.bet.toFixed(2) + '</div>' : '') + '</div></div></div>';
     }
   }
+
 
   var sitBtn = document.getElementById('sitOutBtn');
   sitBtn.style.display = me ? 'inline-block' : 'none';
