@@ -321,6 +321,13 @@ io.on('connection', (socket) => {
     });
 
     socket.on('startHand', () => startNewHand());
+        socket.on('setPreAction', (mode) => {
+        const p = players.find(x => x.id === socket.id);
+        if (!p) return;
+        p.preAction = (p.preAction === mode) ? '' : mode;
+        broadcastState();
+    });
+
 
     socket.on('showCards', () => {
         const p = players.find(x => x.id === socket.id);
