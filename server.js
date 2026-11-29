@@ -223,7 +223,7 @@ function nextTurn() {
         const mode = nextP.preAction;
         nextP.preAction = '';
         const toCall = Math.min(nextP.chips, Number((currentBet - nextP.bet).toFixed(2)));
-        if (mode === 'cf' && toCall > 0) {
+       if (mode === 'cf') {
             nextP.folded = true;
             nextP.acted = true;
             io.emit('playSound', 'fold');
@@ -262,6 +262,29 @@ function nextStage() {
     }
     setTimeout(() => io.emit('playSound', 'street'), 250);
     startTurnTimer();
+            const nextP = players.at(turnIndex);
+    if (nextP && nextP.preAction && stage !== 'WAITING') {
+        const mode = nextP.preAction;
+        nextP.preAction = '';
+        const toCall = Math.min(nextP.chips, Number((currentBet - nextP.bet).toFixed(2)));
+            if (mode === 'cf') {
+            nextP.folded = true;
+            nextP.acted = true;
+            io.emit('playSound', 'fold');
+            addLog(`${nextP.name} folds (pre-action)`);
+        } else {
+            nextP.chips = Number((nextP.chips - toCall).toFixed(2));
+            nextP.bet = Number((nextP.bet + toCall).toFixed(2));
+            pot = Number((pot + toCall).toFixed(2));
+            nextP.acted = true;
+            if (nextP.chips === 0 && toCall > 0) io.emit('playSound', 'allin');
+            else io.emit('playSound', toCall > 0 ? 'call' : 'check');
+            addLog(toCall > 0 ? `${nextP.name} calls $${toCall.toFixed(2)} (pre-action)` : `${nextP.name} checks (pre-action)`);
+        }
+        setTimeout(() => nextTurn(), 250);
+        broadcastState();
+        return;
+    }
     broadcastState();
 }
 
