@@ -561,7 +561,9 @@ socket.on('gameState', function(state) {
   document.getElementById('turnBtns').style.display = isMyTurn ? 'flex' : 'none';
   var showPre = Boolean(me && !isMyTurn && !me.folded && state.stage !== 'WAITING');
   document.getElementById('preActBox').style.display = showPre ? 'flex' : 'none';
-  if (!me || me.folded || state.stage === 'WAITING') { preActMode = me ? (me.preAction || '') : ''; renderPreActButtons(); }
+  preActMode = me ? (me.preAction || '') : '';
+  renderPreActButtons();
+
 
   document.getElementById('raisePanel').style.display = (isMyTurn && maxRaiseTo > state.currentBet) ? 'flex' : 'none';
   document.getElementById('raiseBtn').style.display = (isMyTurn && maxRaiseTo > state.currentBet) ? 'inline-block' : 'none';
