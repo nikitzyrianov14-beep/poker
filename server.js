@@ -113,7 +113,7 @@ function broadcastState(message = '') {
     io.emit('gameState', {
         players: players.map((p, idx) => ({
             id: p.id, name: p.name, avatar: p.avatar || '', seat: p.seat, chips: p.chips, buyIn: p.buyIn,
-            bet: p.bet, folded: p.folded, sitOut: Boolean(p.sitOut),
+            bet: p.bet, folded: p.folded, sitOut: Boolean(p.sitOut), preAction: p.preAction || '',
             wonAmount: stage === 'WAITING' ? (lastWinners[p.id] || 0) : 0,
             isTurn: stage !== 'WAITING' && idx === turnIndex,
             isDealer: players.length > 1 && idx === (dealerIndex % players.length),
