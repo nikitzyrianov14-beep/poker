@@ -27,7 +27,6 @@ body { font-family: 'Segoe UI', sans-serif; background: #232120; color: #e5e5e5;
   width: 62px; height: 88px; background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
   border: 1px solid #cbd5e1; border-radius: 7px; position: relative;
   box-shadow: 0 5px 12px rgba(0,0,0,0.55); font-family: 'Georgia', serif;
-  animation: dealCard 0.3s ease-out; transition: transform 0.25s, box-shadow 0.25s, opacity 0.25s;
 }
 .card-corner { position: absolute; top: 5px; left: 6px; line-height: 1; text-align: center; }
 .card-val { font-size: 17px; font-weight: 900; display: block; }
@@ -38,7 +37,6 @@ body { font-family: 'Segoe UI', sans-serif; background: #232120; color: #e5e5e5;
   width: 44px; height: 62px; background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
   border: 1px solid #cbd5e1; border-radius: 5px; position: relative;
   box-shadow: 0 3px 8px rgba(0,0,0,0.65); font-family: 'Georgia', serif;
-  animation: dealCard 0.3s ease-out; transition: transform 0.25s, box-shadow 0.25s, opacity 0.25s;
 }
 .mini-card .card-corner { top: 3px; left: 4px; }
 .mini-card .card-val { font-size: 14px; font-weight: 900; }
@@ -61,8 +59,7 @@ body { font-family: 'Segoe UI', sans-serif; background: #232120; color: #e5e5e5;
 }
 body.deck-dark .card-back { background: repeating-linear-gradient(45deg, #334155, #334155 4px, #0f172a 4px, #0f172a 8px); border-color: #94a3b8; }
 body.deck-gold .card-back { background: repeating-linear-gradient(45deg, #b45309, #b45309 4px, #78350f 4px, #78350f 8px); border-color: #fde047; }
-@keyframes dealCard { from { opacity: 0; transform: translateY(-22px) scale(0.7); } to { opacity: 1; transform: translateY(0) scale(1); } }
-
+  
 .red { color: #dc2626; } .black { color: #0f172a; }
 body.deck-dark .card, body.deck-dark .mini-card, body.deck-dark .hr-c { background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); border: 1px solid #475569; }
 body.deck-dark .black { color: #f8fafc; } body.deck-dark .red { color: #fb7185; }
@@ -420,6 +417,8 @@ function sendChat() {
 }
 
 function togglePreAct(mode) {
+  preActMode = (preActMode === mode) ? '' : mode;
+  renderPreActButtons();
   socket.emit('setPreAction', mode);
 }
 
