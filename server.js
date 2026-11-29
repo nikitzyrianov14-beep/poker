@@ -441,6 +441,12 @@ io.on('connection', (socket) => {
             else io.emit('playSound', toCall > 0 ? 'call' : 'check');
             addLog(toCall > 0 ? `${p.name} calls $${toCall.toFixed(2)}` : `${p.name} checks`);
         } else if (type === 'raise') {
+            players.forEach(x => {
+                if (x.id !== p.id) {
+                    x.acted = false;
+                    if (x.preAction === 'ca') x.preAction = '';
+        }   
+                });
             const raiseAmt = Math.max(2.50, Number(amount) || 2.50);
             const target = Number((currentBet + raiseAmt).toFixed(2));
             const toAdd = Math.min(p.chips, Number((target - p.bet).toFixed(2)));
