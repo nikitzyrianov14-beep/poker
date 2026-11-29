@@ -561,7 +561,7 @@ socket.on('gameState', function(state) {
   document.getElementById('turnBtns').style.display = isMyTurn ? 'flex' : 'none';
   var showPre = Boolean(me && !isMyTurn && !me.folded && state.stage !== 'WAITING');
   document.getElementById('preActBox').style.display = showPre ? 'flex' : 'none';
-  if (!me || me.folded || state.stage === 'WAITING') { preActMode = ''; renderPreActButtons(); }
+  if (!me || me.folded || state.stage === 'WAITING') { preActMode = me ? (me.preAction || '') : ''; renderPreActButtons(); }
 
   document.getElementById('raisePanel').style.display = (isMyTurn && maxRaiseTo > state.currentBet) ? 'flex' : 'none';
   document.getElementById('raiseBtn').style.display = (isMyTurn && maxRaiseTo > state.currentBet) ? 'inline-block' : 'none';
@@ -589,13 +589,6 @@ socket.on('gameState', function(state) {
     var toCall = Number((state.currentBet - me.bet).toFixed(2));
     document.getElementById('callBtn').innerText = toCall > 0 ? 'CALL $' + toCall.toFixed(2) + ' [C]' : 'CHECK [C]';
 
-    if (isMyTurn && preActMode) {
-      var modeToRun = preActMode;
-      preActMode = '';
-      renderPreActButtons();
-      var chosenAction = (modeToRun === 'ca') ? 'call' : (toCall > 0 ? 'fold' : 'call');
-      setTimeout(function() { socket.emit('action', { type: chosenAction, amount: 0 }); }, 150);
-    }
   }
    var sorted = state.players.slice().sort(function(a, b) { return (b.chips - b.buyIn) - (a.chips - a.buyIn); });
   document.getElementById('lbBody').innerHTML = sorted.map(function(p, idx) {
