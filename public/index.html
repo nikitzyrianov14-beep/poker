@@ -420,9 +420,9 @@ function sendChat() {
 }
 
 function togglePreAct(mode) {
-  preActMode = (preActMode === mode) ? '' : mode;
-  renderPreActButtons();
+  socket.emit('setPreAction', mode);
 }
+
 function renderPreActButtons() {
   var cf = document.getElementById('preCFBtn');
   var ca = document.getElementById('preCABtn');
